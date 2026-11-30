@@ -8,3 +8,6 @@ jupyter
 ipykernel
 streamlit
 plotly
+fastapi
+uvicorn
+pydantic
