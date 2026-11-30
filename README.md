@@ -49,7 +49,8 @@ movie_recommendation_v1/
 │   ├── tags.csv
 │   └── links.csv
 ├── docs/
-│   └── data_dictionary.md
+│   ├── data_dictionary.md
+│   └── target_and_leakage.md
 ├── notebooks/
 │   ├── 01_data_understanding.ipynb
 │   ├── 02_eda.ipynb
@@ -174,6 +175,8 @@ The notebook compares **Popularity**, **Content-Based**, **Collaborative Filteri
 - **Full-List Coverage@10:** fraction of users receiving all 10 recommendations.
 
 Evaluation uses a per-user chronological training/test split. Further experiments use an inner chronological training/validation split. Relevant movies are those rated **4.0 or higher** in the held-out portion.
+
+The formal target definition, allowed prediction-time information, and leakage checklist are documented in [`docs/target_and_leakage.md`](docs/target_and_leakage.md).
 
 The project also evaluates:
 
