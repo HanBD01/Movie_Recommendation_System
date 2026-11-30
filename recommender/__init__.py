@@ -11,6 +11,7 @@ from .matrix_factorization import (
     recommend_mf_movies,
     score_movies_for_user,
 )
+from .rerank import rerank_by_preferences
 
 __all__ = [
     "build_explanation",
@@ -19,6 +20,7 @@ __all__ = [
     "fit_matrix_factorization",
     "load_tags",
     "recommend_mf_movies",
+    "rerank_by_preferences",
     "score_movies_for_user",
     "summarize_method_metrics",
 ]

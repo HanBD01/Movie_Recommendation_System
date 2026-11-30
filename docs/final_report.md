@@ -59,8 +59,11 @@ MF remained strongest among the three methods on Precision/Recall/NDCG for thin-
 
 1. Genre preference selection
 2. Movie search and rating
-3. Top-10 hybrid recommendations
-4. **Why This Movie?** explanations citing specific ratings and MovieLens tags
+3. Relevance / novelty / variety sliders that re-rank a hybrid candidate pool
+4. Top-10 recommendations after the selected tradeoff
+5. **Why This Movie?** explanations citing specific ratings and MovieLens tags
+
+Optional challenge: moving the sliders changes the Top-10 without refitting CF/MF. Relevance uses the hybrid score, novelty prefers less-common titles, and variety penalizes genre overlap inside the list.
 
 Run:
 

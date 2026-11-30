@@ -41,10 +41,11 @@ Total target time: **8–10 minutes**.
 1. Select genres (for example Action, Sci-Fi)
 2. Rate 3–5 movies the audience knows (include at least one 5-star and one lower rating)
 3. Click **Get Recommendations**
-4. Open **Why This Movie?** on two cards:
+4. Move **Novelty** or **Variety** up, click **Apply Slider Mix to Current Pool**, and show the Top-10 change
+5. Open **Why This Movie?** on two cards:
    - Point out a cited rating (“Because you rated …”)
    - Point out tags when present, or note sparsity when absent
-5. Optional: clear ratings / use fewer ratings to show thin-profile behavior and fallback language
+6. Optional: clear ratings / use fewer ratings to show thin-profile behavior and fallback language
 
 ### 6. Ethics and limits (1 min)
 

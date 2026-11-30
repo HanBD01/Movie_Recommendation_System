@@ -74,6 +74,7 @@ movie_recommendation_v1/
 │   ├── matrix_factorization.py
 │   ├── evaluation.py
 │   ├── explanations.py
+│   ├── rerank.py
 │   └── hybrid.py
 ├── scripts/
 │   └── download_movielens.py
@@ -365,9 +366,10 @@ from recommender.hybrid import recommend_hybrid_movies
 2. **Rate Movies** — Search by title and assign ratings from 0.5 to 5.0 in 0.5-point steps.
 3. **My Rated Movies** — View or delete ratings recorded in the current session.
 4. **Personalized Movie Recommendations** — Generate a Top-10 recommendation list.
-5. **Recommendation Cards** — Display movie titles, genres, scores, recommendation sources, and explanations via **Why This Movie?**
-6. **Rating and tag explanations** — Cite specific session ratings and MovieLens tags that support each pick when available.
-7. **Session State** — Store ratings, recommendation results, and CF similarity cache during the session.
+5. **Relevance / novelty / variety sliders** — Re-rank a hybrid candidate pool so users can trade off taste match, hidden gems, and genre spread.
+6. **Recommendation Cards** — Display movie titles, genres, scores, recommendation sources, and explanations via **Why This Movie?**
+7. **Rating and tag explanations** — Cite specific session ratings and MovieLens tags that support each pick when available.
+8. **Session State** — Store ratings, candidate pools, recommendation results, and CF similarity cache during the session.
 
 The current application does not include persistent user accounts or permanent storage of individual users' submitted ratings. Movie poster integration has not been completed.
 
