@@ -7,8 +7,6 @@ relevant holdout items are ratings >= 4.0, and models train on earlier ratings o
 
 from __future__ import annotations
 
-from collections.abc import Callable
-
 import numpy as np
 import pandas as pd
 from sklearn.metrics.pairwise import cosine_similarity
@@ -343,3 +341,204 @@ def summarize_method_metrics(results: pd.DataFrame) -> pd.DataFrame:
             "hit_rate": "HitRate@10",
         }
     )
+
+
+def movie_popularity_probability(
+    train_ratings: pd.DataFrame,
+) -> pd.Series:
+    """P(movie) under the empirical training rating distribution."""
+
+    counts = train_ratings["movieId"].value_counts()
+    return (counts / counts.sum()).astype(float)
+
+
+def list_novelty(
+    recommended_ids,
+    popularity_probability: pd.Series,
+) -> float:
+    """
+    Mean self-information of recommended movies.
+
+    Higher values mean more obscure (less frequently rated) titles.
+    """
+
+    recommended_ids = list(recommended_ids)
+    if not recommended_ids:
+        return np.nan
+
+    scores = []
+    for movie_id in recommended_ids:
+        probability = float(
+            popularity_probability.get(int(movie_id), 0.0)
+        )
+        probability = max(probability, 1e-12)
+        scores.append(-np.log2(probability))
+    return float(np.mean(scores))
+
+
+def list_diversity(
+    recommended_ids,
+    movies: pd.DataFrame,
+) -> float:
+    """
+    Average pairwise genre diversity in a recommendation list.
+
+    Diversity = 1 - Jaccard similarity of genre sets. Higher is more varied.
+    """
+
+    recommended_ids = [int(movie_id) for movie_id in recommended_ids]
+    if len(recommended_ids) < 2:
+        return np.nan
+
+    genre_map = (
+        movies.set_index("movieId")["genres"]
+        .fillna("")
+        .apply(lambda value: set(value.split("|")) if value else set())
+    )
+
+    genre_sets = []
+    for movie_id in recommended_ids:
+        genre_sets.append(set(genre_map.get(movie_id, set())))
+
+    pairwise = []
+    for left in range(len(genre_sets)):
+        for right in range(left + 1, len(genre_sets)):
+            union = genre_sets[left] | genre_sets[right]
+            if not union:
+                pairwise.append(0.0)
+                continue
+            intersection = genre_sets[left] & genre_sets[right]
+            jaccard = len(intersection) / len(union)
+            pairwise.append(1.0 - jaccard)
+
+    return float(np.mean(pairwise)) if pairwise else np.nan
+
+
+def list_popularity_bias(
+    recommended_ids,
+    popularity_probability: pd.Series,
+) -> float:
+    """Mean training popularity mass of recommended movies."""
+
+    recommended_ids = list(recommended_ids)
+    if not recommended_ids:
+        return np.nan
+    values = [
+        float(popularity_probability.get(int(movie_id), 0.0))
+        for movie_id in recommended_ids
+    ]
+    return float(np.mean(values))
+
+
+def catalog_coverage(
+    results: pd.DataFrame,
+    catalog_size: int,
+) -> pd.DataFrame:
+    """Fraction of the catalog appearing in any Top-k list, by method."""
+
+    rows = []
+    for method_name, group in results.groupby("method", sort=False):
+        recommended = set()
+        for recommended_ids in group["recommended_ids"]:
+            recommended.update(int(movie_id) for movie_id in recommended_ids)
+        rows.append(
+            {
+                "method": method_name,
+                "unique_recommended": len(recommended),
+                "catalog_size": int(catalog_size),
+                "catalog_coverage": (
+                    len(recommended) / catalog_size if catalog_size else np.nan
+                ),
+            }
+        )
+    return pd.DataFrame(rows)
+
+
+def enrich_results_with_beyond_accuracy(
+    results: pd.DataFrame,
+    movies: pd.DataFrame,
+    train_ratings: pd.DataFrame,
+) -> pd.DataFrame:
+    """Attach novelty, diversity, and popularity-bias columns to result rows."""
+
+    popularity_probability = movie_popularity_probability(train_ratings)
+    enriched = results.copy()
+
+    enriched["novelty"] = enriched["recommended_ids"].apply(
+        lambda recommended_ids: list_novelty(
+            recommended_ids,
+            popularity_probability,
+        )
+    )
+    enriched["diversity"] = enriched["recommended_ids"].apply(
+        lambda recommended_ids: list_diversity(
+            recommended_ids,
+            movies,
+        )
+    )
+    enriched["popularity_bias"] = enriched["recommended_ids"].apply(
+        lambda recommended_ids: list_popularity_bias(
+            recommended_ids,
+            popularity_probability,
+        )
+    )
+    return enriched
+
+
+def summarize_beyond_accuracy(results: pd.DataFrame) -> pd.DataFrame:
+    """Average beyond-accuracy metrics by method."""
+
+    summary = (
+        results.groupby("method", sort=False)
+        .agg(
+            users=("userId", "nunique"),
+            novelty=("novelty", "mean"),
+            diversity=("diversity", "mean"),
+            popularity_bias=("popularity_bias", "mean"),
+            full_list_rate=("n_recommended", lambda values: np.mean(np.asarray(values) == DEFAULT_K)),
+        )
+        .reset_index()
+    )
+    return summary.rename(
+        columns={
+            "novelty": "Novelty@10",
+            "diversity": "Diversity@10",
+            "popularity_bias": "AvgPopularity@10",
+            "full_list_rate": "FullListCoverage@10",
+        }
+    )
+
+
+def cold_start_slice(
+    results: pd.DataFrame,
+    max_train_ratings: int = 20,
+) -> pd.DataFrame:
+    """Keep users with thin training histories for cold-start reporting."""
+
+    return results[
+        results["train_rating_count"] <= max_train_ratings
+    ].copy()
+
+
+def summarize_cold_start(
+    results: pd.DataFrame,
+    max_train_ratings: int = 20,
+) -> pd.DataFrame:
+    """Ranking summary restricted to low-history users."""
+
+    sliced = cold_start_slice(results, max_train_ratings=max_train_ratings)
+    if sliced.empty:
+        return pd.DataFrame(
+            columns=[
+                "method",
+                "users",
+                "Precision@10",
+                "Recall@10",
+                "NDCG@10",
+                "HitRate@10",
+            ]
+        )
+
+    summary = summarize_method_metrics(sliced)
+    summary.insert(1, "max_train_ratings", max_train_ratings)
+    return summary

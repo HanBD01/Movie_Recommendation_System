@@ -97,6 +97,7 @@ movie_recommendation_v1/
 | `09_streamlit_preparation.ipynb` | Application preparation | Verify that data-loading and recommendation modules work outside the exploratory notebooks. |
 | `10_matrix_factorization.ipynb` | Matrix factorization | Fit Truncated SVD on earlier ratings, recommend for known users, and fold in new-user rating profiles. |
 | `11_method_comparison.ipynb` | Method comparison | Chronologically compare popularity, item-item CF, and matrix factorization with ranking metrics. |
+| `12_beyond_accuracy.ipynb` | Beyond-accuracy metrics | Report novelty, diversity, catalog coverage, popularity bias, and cold-start ranking results. |
 
 ### 01 — Data Understanding
 
@@ -194,6 +195,26 @@ The formal target definition, allowed prediction-time information, and leakage c
 | Matrix Factorization | **0.0672** | **0.0628** | **0.0875** | **0.3858** |
 
 Evaluated users with at least one relevant test movie: 591. All models used training-period ratings only.
+
+#### Beyond-accuracy and cold-start results
+
+`notebooks/12_beyond_accuracy.ipynb` adds catalog coverage, novelty, diversity, popularity bias, and a low-history user slice:
+
+| Model | Novelty@10 | Diversity@10 | Catalog Coverage | Unique Movies |
+|---|---:|---:|---:|---:|
+| Popularity | 9.4132 | 0.7429 | 0.0053 | 52 |
+| Item-Item CF | **12.3617** | 0.7713 | **0.1653** | **1610** |
+| Matrix Factorization | 9.4957 | **0.7947** | 0.0585 | 570 |
+
+Cold-start users with ≤ 20 training ratings (66 users):
+
+| Model | Precision@10 | Recall@10 | NDCG@10 | Hit Rate@10 |
+|---|---:|---:|---:|---:|
+| Popularity | 0.0197 | 0.0538 | 0.0444 | 0.1515 |
+| Item-Item CF | 0.0121 | 0.0409 | 0.0324 | 0.1061 |
+| Matrix Factorization | **0.0273** | **0.0884** | **0.0697** | **0.1818** |
+
+Interpretation: popularity and MF concentrate on better-known titles, while item-item CF covers more of the catalog at the cost of ranking quality. MF remains strongest for thin-history users in this split.
 
 The project also evaluates:
 
