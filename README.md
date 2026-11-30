@@ -22,9 +22,22 @@ This project covers the development of a recommendation system from initial data
 | Movies (`movies.csv`) | 9,742 |
 | Rating records (`ratings.csv`) | 100,836 |
 | Users | 610 |
+| Tags (`tags.csv`) | 3,683 |
 | Genres used for modeling | 18 |
 
-The project uses the MovieLens small dataset. The application reads the locally stored `data/movies.csv` and `data/ratings.csv` files.
+The project uses **MovieLens Latest Small** from GroupLens. The application reads the locally stored `data/movies.csv` and `data/ratings.csv` files. `tags.csv` and `links.csv` are included for exploration and explanation work.
+
+Full variable definitions, source details, access date, usage terms, and known limits are in [`docs/data_dictionary.md`](docs/data_dictionary.md).
+
+#### Download or refresh the data
+
+If the CSVs are missing, or you want to refresh them from GroupLens:
+
+```bash
+python scripts/download_movielens.py
+```
+
+Use `--force` to replace existing files. The script verifies row counts and prints the rating timestamp range after extraction.
 
 ## Project Structure
 
@@ -32,7 +45,11 @@ The project uses the MovieLens small dataset. The application reads the locally 
 movie_recommendation_v1/
 ├── data/
 │   ├── movies.csv
-│   └── ratings.csv
+│   ├── ratings.csv
+│   ├── tags.csv
+│   └── links.csv
+├── docs/
+│   └── data_dictionary.md
 ├── notebooks/
 │   ├── 01_data_understanding.ipynb
 │   ├── 02_eda.ipynb
@@ -49,12 +66,16 @@ movie_recommendation_v1/
 │   ├── content.py
 │   ├── collaborative.py
 │   └── hybrid.py
+├── scripts/
+│   └── download_movielens.py
 └── app_v2.py
 ```
 
-- **`data/`** stores the original movie and rating data.
+- **`data/`** stores the original MovieLens CSV files.
+- **`docs/`** stores the data dictionary and related project documentation.
 - **`notebooks/`** documents data exploration, algorithm development, experiments, and evaluation.
 - **`recommender/`** contains reusable Python modules for the application.
+- **`scripts/`** contains repeatable data download and verification helpers.
 - **`app_v2.py`** is the current English-language Streamlit application.
 
 ## Notebook Development Process
@@ -318,9 +339,9 @@ The **notebooks** document the development process, **`recommender/`** provides 
 
 ### Prerequisites
 
-- Conda
-- Python 3.11
-- The MovieLens CSV files under `data/`
+- Conda or a Python 3.11+ virtual environment
+- Network access the first time you download MovieLens Latest Small
+- The MovieLens CSV files under `data/` (see download step below)
 
 ### 1. Create the Conda Environment
 
@@ -335,13 +356,21 @@ conda activate movie_recommendation
 python -m pip install numpy pandas scipy scikit-learn matplotlib seaborn jupyter ipykernel streamlit plotly
 ```
 
-### 3. Register the Notebook Kernel (Optional)
+### 3. Download or Verify the Dataset
+
+```bash
+python scripts/download_movielens.py
+```
+
+See [`docs/data_dictionary.md`](docs/data_dictionary.md) for the variable dictionary, usage terms, and known limits.
+
+### 4. Register the Notebook Kernel (Optional)
 
 ```bash
 python -m ipykernel install --user --name movie_recommendation --display-name "Python (movie_recommendation)"
 ```
 
-### 4. Run the English-Language Application
+### 5. Run the English-Language Application
 
 Open a terminal in the root project directory:
 
