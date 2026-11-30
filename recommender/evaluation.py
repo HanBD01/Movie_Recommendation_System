@@ -20,6 +20,7 @@ from .matrix_factorization import (
 RELEVANCE_THRESHOLD = 4.0
 DEFAULT_K = 10
 RANDOM_SEED = 42
+MF_COMPONENT_CANDIDATES = (20, 40, 60)
 
 
 def chronological_user_split(
@@ -55,6 +56,164 @@ def chronological_user_split(
         pd.concat(train_parts, ignore_index=True),
         pd.concat(test_parts, ignore_index=True),
     )
+
+
+def chronological_train_val_test_split(
+    ratings: pd.DataFrame,
+    validation_fraction: float = 0.15,
+    test_fraction: float = 0.15,
+    min_ratings: int = 12,
+) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
+    """
+    Per-user chronological train / validation / test split.
+
+    Validation is for choosing settings. Final test is reported once after
+    those settings are frozen.
+    """
+
+    if validation_fraction <= 0 or test_fraction <= 0:
+        raise ValueError("validation_fraction and test_fraction must be > 0")
+    if validation_fraction + test_fraction >= 1:
+        raise ValueError("validation_fraction + test_fraction must be < 1")
+
+    ordered = ratings.sort_values(
+        ["userId", "timestamp", "movieId"]
+    ).copy()
+
+    train_parts: list[pd.DataFrame] = []
+    validation_parts: list[pd.DataFrame] = []
+    test_parts: list[pd.DataFrame] = []
+
+    for _, group in ordered.groupby("userId", sort=False):
+        if len(group) < min_ratings:
+            continue
+
+        test_count = max(1, int(len(group) * test_fraction))
+        validation_count = max(1, int(len(group) * validation_fraction))
+        train_count = len(group) - validation_count - test_count
+        if train_count < 1:
+            continue
+
+        train_parts.append(group.iloc[:train_count])
+        validation_parts.append(
+            group.iloc[train_count:train_count + validation_count]
+        )
+        test_parts.append(group.iloc[train_count + validation_count:])
+
+    if not train_parts:
+        raise ValueError("No users met the minimum rating requirement.")
+
+    return (
+        pd.concat(train_parts, ignore_index=True),
+        pd.concat(validation_parts, ignore_index=True),
+        pd.concat(test_parts, ignore_index=True),
+    )
+
+
+def evaluate_matrix_factorization(
+    movies: pd.DataFrame,
+    train_ratings: pd.DataFrame,
+    eval_ratings: pd.DataFrame,
+    k: int = DEFAULT_K,
+    n_mf_components: int = 40,
+    random_state: int = RANDOM_SEED,
+) -> pd.DataFrame:
+    """Evaluate only matrix factorization on a held-out chronological slice."""
+
+    mf_model = fit_matrix_factorization(
+        train_ratings,
+        n_components=n_mf_components,
+        random_state=random_state,
+    )
+
+    train_by_user = {
+        int(user_id): group
+        for user_id, group in train_ratings.groupby("userId")
+    }
+    eval_by_user = {
+        int(user_id): group
+        for user_id, group in eval_ratings.groupby("userId")
+    }
+
+    rows: list[dict] = []
+    for user_id, user_eval in eval_by_user.items():
+        if user_id not in train_by_user:
+            continue
+
+        user_train = train_by_user[user_id]
+        relevant_ids = relevant_movies_from_ratings(user_eval)
+        if not relevant_ids:
+            continue
+
+        recommended_ids = recommend_mf_movies(
+            model=mf_model,
+            movies=movies,
+            user_id=user_id,
+            exclude_movie_ids=set(user_train["movieId"].astype(int)),
+            k=k,
+        )["movieId"].astype(int).tolist()
+
+        metrics = evaluate_user_recommendations(
+            recommended_ids,
+            relevant_ids,
+            k=k,
+        )
+        rows.append(
+            {
+                "userId": user_id,
+                "method": "MatrixFactorization",
+                "recommended_ids": recommended_ids,
+                "relevant_ids": relevant_ids,
+                "train_rating_count": int(len(user_train)),
+                "n_components": int(n_mf_components),
+                **metrics,
+            }
+        )
+
+    return pd.DataFrame(rows)
+
+
+def tune_mf_components_on_validation(
+    movies: pd.DataFrame,
+    train_ratings: pd.DataFrame,
+    validation_ratings: pd.DataFrame,
+    candidate_components: tuple[int, ...] = MF_COMPONENT_CANDIDATES,
+    k: int = DEFAULT_K,
+    random_state: int = RANDOM_SEED,
+) -> pd.DataFrame:
+    """
+    Choose Truncated SVD dimensionality using validation NDCG@10 only.
+
+    Does not look at the final test split.
+    """
+
+    rows = []
+    for n_components in candidate_components:
+        mf_results = evaluate_matrix_factorization(
+            movies=movies,
+            train_ratings=train_ratings,
+            eval_ratings=validation_ratings,
+            k=k,
+            n_mf_components=n_components,
+            random_state=random_state,
+        )
+        summary = summarize_method_metrics(mf_results).iloc[0]
+        rows.append(
+            {
+                "n_components": int(n_components),
+                "users": int(summary["users"]),
+                "Precision@10": float(summary["Precision@10"]),
+                "Recall@10": float(summary["Recall@10"]),
+                "NDCG@10": float(summary["NDCG@10"]),
+                "HitRate@10": float(summary["HitRate@10"]),
+            }
+        )
+
+    tuning = pd.DataFrame(rows).sort_values(
+        ["NDCG@10", "Recall@10", "n_components"],
+        ascending=[False, False, True],
+    ).reset_index(drop=True)
+    return tuning
 
 
 def precision_at_k(recommended_ids, relevant_ids, k: int = DEFAULT_K) -> float:

@@ -51,7 +51,8 @@ movie_recommendation_v1/
 │   └── links.csv
 ├── docs/
 │   ├── data_dictionary.md
-│   └── target_and_leakage.md
+│   ├── target_and_leakage.md
+│   └── reproducibility.md
 ├── notebooks/
 │   ├── 01_data_understanding.ipynb
 │   ├── 02_eda.ipynb
@@ -98,6 +99,7 @@ movie_recommendation_v1/
 | `10_matrix_factorization.ipynb` | Matrix factorization | Fit Truncated SVD on earlier ratings, recommend for known users, and fold in new-user rating profiles. |
 | `11_method_comparison.ipynb` | Method comparison | Chronologically compare popularity, item-item CF, and matrix factorization with ranking metrics. |
 | `12_beyond_accuracy.ipynb` | Beyond-accuracy metrics | Report novelty, diversity, catalog coverage, popularity bias, and cold-start ranking results. |
+| `13_validation_tuning.ipynb` | Validation-only tuning | Tune MF dimensionality on validation, freeze settings, and report an untouched final test comparison. |
 
 ### 01 — Data Understanding
 
@@ -215,6 +217,24 @@ Cold-start users with ≤ 20 training ratings (66 users):
 | Matrix Factorization | **0.0273** | **0.0884** | **0.0697** | **0.1818** |
 
 Interpretation: popularity and MF concentrate on better-known titles, while item-item CF covers more of the catalog at the cost of ranking quality. MF remains strongest for thin-history users in this split.
+
+#### Validation-only tuning and recorded seeds
+
+`notebooks/13_validation_tuning.ipynb` and [`docs/reproducibility.md`](docs/reproducibility.md) freeze the fair protocol:
+
+- Recorded seed: `RANDOM_SEED = 42`
+- Chronological train / validation / test split
+- MF `n_components` chosen on validation only from `{20, 40, 60}`
+- Selected setting: **`n_components = 40`** (best validation NDCG@10)
+- Final untouched test comparison after freezing that setting:
+
+| Model | Precision@10 | Recall@10 | NDCG@10 | Hit Rate@10 |
+|---|---:|---:|---:|---:|
+| Popularity | 0.0281 | 0.0303 | 0.0407 | 0.1948 |
+| Item-Item CF | 0.0119 | 0.0167 | 0.0164 | 0.1086 |
+| Matrix Factorization | **0.0421** | **0.0504** | **0.0576** | **0.2810** |
+
+Earlier exploratory tuning in `08_model_evaluation.ipynb` that inspected test results before choosing settings should still be treated as exploratory.
 
 The project also evaluates:
 
