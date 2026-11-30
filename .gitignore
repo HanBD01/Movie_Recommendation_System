@@ -36,6 +36,11 @@ Thumbs.db
 *.log
 *.tmp
 
+# Node / React frontend
+react-frontend/node_modules/
+react-frontend/dist/
+api/__pycache__/
+
 # Python distribution files
 build/
 dist/

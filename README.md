@@ -459,6 +459,26 @@ python -m streamlit run app_v2.py
 
 Streamlit opens a local browser page for the application.
 
+### 6. Run the React Frontend (Optional)
+
+The React UI lives in `react-frontend/` and calls a FastAPI layer in `api/` that uses the **same** `recommender/` package as Streamlit.
+
+Terminal 1 — API:
+
+```bash
+uvicorn api.main:app --reload --port 8000
+```
+
+Terminal 2 — React:
+
+```bash
+cd react-frontend
+npm install
+npm run dev
+```
+
+Open `http://localhost:5173`. See [`react-frontend/README.md`](react-frontend/README.md) for the component layout.
+
 ## Final Report and Demo
 
 - **Final report:** [`docs/final_report.md`](docs/final_report.md)
