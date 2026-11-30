@@ -53,7 +53,9 @@ movie_recommendation_v1/
 │   ├── data_dictionary.md
 │   ├── target_and_leakage.md
 │   ├── reproducibility.md
-│   └── ethics_and_limits.md
+│   ├── ethics_and_limits.md
+│   ├── final_report.md
+│   └── demo_checklist.md
 ├── notebooks/
 │   ├── 01_data_understanding.ipynb
 │   ├── 02_eda.ipynb
@@ -455,6 +457,23 @@ python -m streamlit run app_v2.py
 
 Streamlit opens a local browser page for the application.
 
+## Final Report and Demo
+
+- **Final report:** [`docs/final_report.md`](docs/final_report.md)
+- **Oral / live demo checklist:** [`docs/demo_checklist.md`](docs/demo_checklist.md)
+- **Reproducibility / seeds:** [`docs/reproducibility.md`](docs/reproducibility.md) (`RANDOM_SEED = 42`)
+
+### Quick setup recap
+
+```bash
+cd Movie_Recommendation_System
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+python scripts/download_movielens.py
+python -m streamlit run app_v2.py
+```
+
 ## Privacy, Bias, and Limits
 
 Full discussion: [`docs/ethics_and_limits.md`](docs/ethics_and_limits.md).
@@ -476,6 +495,6 @@ Full discussion: [`docs/ethics_and_limits.md`](docs/ethics_and_limits.md).
 
 ## Conclusion
 
-This project implements an end-to-end personalized movie recommendation workflow: MovieLens data exploration and preprocessing, content-based and collaborative recommendation development, hybrid scoring, evaluation, optimization, and an interactive Streamlit application.
+This project implements an end-to-end personalized movie recommendation workflow: MovieLens data exploration and preprocessing, popularity / item-item CF / matrix-factorization comparison, beyond-accuracy evaluation, ethics review, and an interactive Streamlit application with rating- and tag-based explanations.
 
-The final application uses a **Popularity-Aware Hybrid Recommendation** strategy with a **Popularity Fallback** to generate Top-10 movie recommendations based on user genre preferences and movie ratings. Its modular architecture keeps experimentation (`notebooks/`), reusable algorithms (`recommender/`), and user interaction (`app_v2.py`) distinct and maintainable.
+Offline, matrix factorization provides the strongest chronological ranking results among the three required methods, while item-item CF surfaces more of the catalog. The app demonstrates preference input and explains which ratings or tags support each recommendation. Full narrative summary: [`docs/final_report.md`](docs/final_report.md).
