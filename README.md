@@ -11,9 +11,10 @@ This project covers the development of a recommendation system from initial data
 3. Implement Content-Based Filtering using genre preferences.
 4. Integrate explicit user ratings into personalized genre profiles.
 5. Implement Item-Based Collaborative Filtering (CF) using Pearson correlation.
-6. Combine signals into a popularity-aware hybrid recommender.
-7. Evaluate models using chronological splits and ranking metrics.
-8. Deploy the recommender through an English-language Streamlit interface.
+6. Implement Matrix Factorization with Truncated SVD on chronological training ratings.
+7. Combine signals into a popularity-aware hybrid recommender.
+8. Evaluate models using chronological splits and ranking metrics.
+9. Deploy the recommender through an English-language Streamlit interface.
 
 ### Dataset
 
@@ -66,6 +67,7 @@ movie_recommendation_v1/
 │   ├── data_loader.py
 │   ├── content.py
 │   ├── collaborative.py
+│   ├── matrix_factorization.py
 │   └── hybrid.py
 ├── scripts/
 │   └── download_movielens.py
@@ -75,7 +77,7 @@ movie_recommendation_v1/
 - **`data/`** stores the original MovieLens CSV files.
 - **`docs/`** stores the data dictionary and related project documentation.
 - **`notebooks/`** documents data exploration, algorithm development, experiments, and evaluation.
-- **`recommender/`** contains reusable Python modules for the application.
+- **`recommender/`** contains reusable Python modules for the application, including matrix factorization.
 - **`scripts/`** contains repeatable data download and verification helpers.
 - **`app_v2.py`** is the current English-language Streamlit application.
 
@@ -92,6 +94,7 @@ movie_recommendation_v1/
 | `07_hybrid_recommendation.ipynb` | Hybrid recommendation | Combine content and CF scores, handle unavailable CF signals, and generate Top-10 recommendations. |
 | `08_model_evaluation.ipynb` | Evaluation and optimization | Compare models, test user-profile strategies, tune popularity weighting, and evaluate fallback coverage. |
 | `09_streamlit_preparation.ipynb` | Application preparation | Verify that data-loading and recommendation modules work outside the exploratory notebooks. |
+| `10_matrix_factorization.ipynb` | Matrix factorization | Fit Truncated SVD on earlier ratings, recommend for known users, and fold in new-user rating profiles. |
 
 ### 01 — Data Understanding
 
@@ -255,6 +258,17 @@ The `recommender` directory separates the recommendation engine from the UI. Its
 - Computes common-rater Pearson similarities with shrinkage.
 - Aggregates rating-adjusted CF scores.
 - Supports similarity caching.
+
+### `matrix_factorization.py` — Matrix Factorization
+
+**Functions:** `fit_matrix_factorization()`, `score_movies_for_user()`, `recommend_mf_movies()`
+
+- Builds a user-mean-centered user-item matrix from training ratings only.
+- Fits Truncated SVD latent factors for users and movies.
+- Scores catalog movies for known users or fold-in rating profiles.
+- Excludes already-rated movies from Top-k lists.
+
+Matrix factorization is appropriate here because it captures shared preference dimensions across sparse co-rating patterns that neighborhood CF may miss, while remaining stronger than a pure popularity list for personalization.
 
 ### `hybrid.py` — Hybrid Recommendation
 
