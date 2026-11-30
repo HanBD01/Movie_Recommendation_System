@@ -83,7 +83,7 @@ movie_recommendation_v1/
 | Notebook | Purpose | Main Work |
 |---|---|---|
 | `01_data_understanding.ipynb` | Data understanding | Load data; inspect columns, movie/user identifiers, genres, and missing values. |
-| `02_eda.ipynb` | Exploratory data analysis | Analyze rating distributions, ratings per user/movie, genre distributions, and data sparsity. |
+| `02_eda.ipynb` | Exploratory data analysis | Analyze rating distributions, ratings per user/movie, popular titles, genre distributions, sparsity, rating time range, and tags. |
 | `03_preprocessing.ipynb` | Data preprocessing | One-hot encode genres, calculate rating statistics, apply weighted rating and Min-Max normalization. |
 | `04_content_based.ipynb` | Content-Based Filtering | Construct genre profiles, calculate cosine similarity, and rank candidate movies. |
 | `05_user_feedback.ipynb` | User feedback | Update genre preferences using the user's movie ratings relative to a fixed 3.5 baseline. |
@@ -98,7 +98,7 @@ The initial notebook investigates the dataset structure and verifies the relatio
 
 ### 02 — Exploratory Data Analysis
 
-EDA examines user rating activity, movie rating counts, genre frequencies, and the uneven distribution of rating information. These findings motivate more robust movie quality scores and similarity adjustments.
+EDA examines user rating activity, movie rating counts, popular titles, genre frequencies, sparsity, the rating timestamp range, and tag coverage. These findings motivate more robust movie quality scores, similarity adjustments, and careful use of sparse tag metadata.
 
 ### 03 — Data Preprocessing
 
