@@ -68,6 +68,7 @@ movie_recommendation_v1/
 │   ├── content.py
 │   ├── collaborative.py
 │   ├── matrix_factorization.py
+│   ├── evaluation.py
 │   └── hybrid.py
 ├── scripts/
 │   └── download_movielens.py
@@ -95,6 +96,7 @@ movie_recommendation_v1/
 | `08_model_evaluation.ipynb` | Evaluation and optimization | Compare models, test user-profile strategies, tune popularity weighting, and evaluate fallback coverage. |
 | `09_streamlit_preparation.ipynb` | Application preparation | Verify that data-loading and recommendation modules work outside the exploratory notebooks. |
 | `10_matrix_factorization.ipynb` | Matrix factorization | Fit Truncated SVD on earlier ratings, recommend for known users, and fold in new-user rating profiles. |
+| `11_method_comparison.ipynb` | Method comparison | Chronologically compare popularity, item-item CF, and matrix factorization with ranking metrics. |
 
 ### 01 — Data Understanding
 
@@ -180,6 +182,18 @@ The notebook compares **Popularity**, **Content-Based**, **Collaborative Filteri
 Evaluation uses a per-user chronological training/test split. Further experiments use an inner chronological training/validation split. Relevant movies are those rated **4.0 or higher** in the held-out portion.
 
 The formal target definition, allowed prediction-time information, and leakage checklist are documented in [`docs/target_and_leakage.md`](docs/target_and_leakage.md).
+
+#### Chronological comparison: Popularity vs Item-CF vs Matrix Factorization
+
+`notebooks/11_method_comparison.ipynb` compares the three required method families on a per-user chronological holdout (relevant = rating ≥ 4.0):
+
+| Model | Precision@10 | Recall@10 | NDCG@10 | Hit Rate@10 |
+|---|---:|---:|---:|---:|
+| Popularity | 0.0428 | 0.0330 | 0.0551 | 0.2690 |
+| Item-Item CF | 0.0149 | 0.0170 | 0.0188 | 0.1252 |
+| Matrix Factorization | **0.0672** | **0.0628** | **0.0875** | **0.3858** |
+
+Evaluated users with at least one relevant test movie: 591. All models used training-period ratings only.
 
 The project also evaluates:
 
