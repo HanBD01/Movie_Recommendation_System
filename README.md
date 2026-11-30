@@ -52,7 +52,8 @@ movie_recommendation_v1/
 ├── docs/
 │   ├── data_dictionary.md
 │   ├── target_and_leakage.md
-│   └── reproducibility.md
+│   ├── reproducibility.md
+│   └── ethics_and_limits.md
 ├── notebooks/
 │   ├── 01_data_understanding.ipynb
 │   ├── 02_eda.ipynb
@@ -452,15 +453,24 @@ python -m streamlit run app_v2.py
 
 Streamlit opens a local browser page for the application.
 
-## Limitations and Future Improvements
+## Privacy, Bias, and Limits
 
-- **Evaluation design:** The improved model was selected during exploratory Validation experiments after earlier Test results had been inspected. A new untouched holdout set or external evaluation would be needed for an independent final estimate.
-- **CF benefit:** Collaborative Filtering made only a small average improvement over the popularity-aware content model during Validation.
-- **Popularity influence:** The final ranking places substantial weight on normalized weighted ratings, which may favor widely rated, highly regarded movies.
-- **Cold start:** The system uses popularity fallback when personalized recommendation signals are insufficient.
-- **User persistence:** Rating inputs are maintained in Streamlit session state rather than stored permanently for user accounts.
-- **Movie posters:** Poster retrieval and display have not yet been completed.
-- **Potential enhancements:** More robust cold-start profiling, persistent rating storage, improved movie metadata matching, recommendation explanations, and broader out-of-sample evaluation.
+Full discussion: [`docs/ethics_and_limits.md`](docs/ethics_and_limits.md).
+
+- **Privacy:** MovieLens IDs are anonymized; the app stores demo ratings only in session state.
+- **Who is missing:** The sample is 610 self-selected MovieLens raters through 2018, with no demographics and sparse tags.
+- **Popularity feedback:** Popularity and MF concentrate on better-known titles; repeating those picks can make popular movies even more visible.
+- **Misuse risks:** Treating offline NDCG as proof of satisfaction, or using low coverage to justify dropping niche titles.
+- **Unsupported claims:** The evidence does not show real-world satisfaction, demographic fairness, or that cold start is solved.
+
+### Technical limitations and future improvements
+
+- **Evaluation design:** Older hybrid tuning in `08_model_evaluation.ipynb` inspected test results before some choices and remains exploratory. The MF comparison in notebook 13 uses validation-only tuning with an untouched final test.
+- **CF benefit:** Neighborhood CF covers more of the catalog but underperforms MF and popularity on ranking metrics in this split.
+- **Popularity influence:** Hybrid scoring still weights normalized weighted ratings heavily.
+- **Cold start:** Popularity fallback fills thin lists; it does not create strong personalization for new users.
+- **User persistence:** Ratings stay in Streamlit session state only.
+- **Movie posters:** Poster retrieval is not implemented.
 
 ## Conclusion
 
