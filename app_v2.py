@@ -10,6 +10,7 @@ from recommender.data_loader import (
 
 from recommender.content import build_user_profile
 from recommender.collaborative import build_user_item_matrix
+from recommender.explanations import build_explanation, load_tags
 from recommender.hybrid import recommend_hybrid_movies
 
 
@@ -37,6 +38,7 @@ st.write(
 @st.cache_data
 def load_data():
     movies, ratings = load_movie_data()
+    tags = load_tags()
 
     movie_features = build_movie_features(
         movies=movies,
@@ -44,7 +46,7 @@ def load_data():
         m=10
     )
 
-    return movies, ratings, movie_features
+    return movies, ratings, movie_features, tags
 
 
 @st.cache_resource
@@ -53,7 +55,7 @@ def load_cf_matrix():
     return build_user_item_matrix(ratings)
 
 
-movies, ratings, movie_features = load_data()
+movies, ratings, movie_features, tags = load_data()
 user_item_matrix = load_cf_matrix()
 
 
@@ -310,53 +312,66 @@ if st.session_state.recommendations is not None:
 
                     with st.expander("Why This Movie?"):
 
+                        explanation = build_explanation(
+                            recommended_movie=movie,
+                            user_ratings=st.session_state.user_ratings,
+                            movies=movies,
+                            tags=tags,
+                            selected_genres=selected_genres,
+                        )
+
                         if source == "Popularity Fallback":
-
                             st.write(
-                                "This movie was recommended based on "
-                                "its normalized weighted rating "
-                                "because there were not enough "
-                                "personalized recommendation candidates."
+                                "This movie was added by popularity "
+                                "fallback because there were not enough "
+                                "personalized candidates."
                             )
 
+                        st.markdown("**What influenced this pick**")
+                        for sentence in explanation["sentences"]:
+                            st.write(f"- {sentence}")
+
+                        if explanation["rating_signals"]:
+                            st.markdown("**Ratings that supported this pick**")
+                            for signal in explanation["rating_signals"]:
+                                shared = signal["shared_genres"]
+                                shared_text = (
+                                    ", ".join(shared) if shared else "general taste"
+                                )
+                                st.write(
+                                    f"- {signal['title']}: "
+                                    f"{signal['rating']:.1f} stars "
+                                    f"({shared_text})"
+                                )
+
+                        tag_signals = explanation["tag_signals"]
+                        if tag_signals["shared_with_liked_movies"]:
+                            st.markdown("**Tags shared with movies you liked**")
+                            st.write(
+                                ", ".join(
+                                    tag_signals["shared_with_liked_movies"]
+                                )
+                            )
+                        elif tag_signals["movie_tags"]:
+                            st.markdown("**Tags on this movie**")
+                            st.write(", ".join(tag_signals["movie_tags"]))
                         else:
-
-                            movie_genres = set(
-                                movie["genres"].split("|")
+                            st.caption(
+                                "No MovieLens tags were available for this title."
                             )
 
-                            matched_genres = [
-                                genre
-                                for genre in selected_genres
-                                if genre in movie_genres
-                            ]
-
-                            if matched_genres:
-                                st.write(
-                                    "Matches your favorite genres: "
-                                    + ", ".join(matched_genres)
-                                )
-
-                            else:
-                                st.write(
-                                    "Recommended based on your "
-                                    "personalized genre profile."
-                                )
-
+                        if source != "Popularity Fallback":
                             st.write(
                                 "Genre Similarity: "
                                 f"{movie['genre_similarity']:.4f}"
                             )
 
                             if pd.notna(movie["cf_score"]):
-
                                 st.write(
                                     "Collaborative Filtering Score: "
                                     f"{movie['cf_score']:.4f}"
                                 )
-
                             else:
-
                                 st.write(
                                     "No collaborative filtering score "
                                     "was available for this movie."
