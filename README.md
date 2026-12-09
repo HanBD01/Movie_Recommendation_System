@@ -11,9 +11,10 @@ This project covers the development of a recommendation system from initial data
 3. Implement Content-Based Filtering using genre preferences.
 4. Integrate explicit user ratings into personalized genre profiles.
 5. Implement Item-Based Collaborative Filtering (CF) using Pearson correlation.
-6. Combine signals into a popularity-aware hybrid recommender.
-7. Evaluate models using chronological splits and ranking metrics.
-8. Deploy the recommender through an English-language Streamlit interface.
+6. Implement Matrix Factorization with Truncated SVD on chronological training ratings.
+7. Combine signals into a popularity-aware hybrid recommender.
+8. Evaluate models using chronological splits and ranking metrics.
+9. Deploy the recommender through an English-language Streamlit interface.
 
 ### Dataset
 
@@ -22,9 +23,22 @@ This project covers the development of a recommendation system from initial data
 | Movies (`movies.csv`) | 9,742 |
 | Rating records (`ratings.csv`) | 100,836 |
 | Users | 610 |
+| Tags (`tags.csv`) | 3,683 |
 | Genres used for modeling | 18 |
 
-The project uses the MovieLens small dataset. The application reads the locally stored `data/movies.csv` and `data/ratings.csv` files.
+The project uses **MovieLens Latest Small** from GroupLens. The application reads the locally stored `data/movies.csv` and `data/ratings.csv` files. `tags.csv` and `links.csv` are included for exploration and explanation work.
+
+Full variable definitions, source details, access date, usage terms, and known limits are in [`docs/data_dictionary.md`](docs/data_dictionary.md).
+
+#### Download or refresh the data
+
+If the CSVs are missing, or you want to refresh them from GroupLens:
+
+```bash
+python scripts/download_movielens.py
+```
+
+Use `--force` to replace existing files. The script verifies row counts and prints the rating timestamp range after extraction.
 
 ## Project Structure
 
@@ -32,7 +46,16 @@ The project uses the MovieLens small dataset. The application reads the locally 
 movie_recommendation_v1/
 ├── data/
 │   ├── movies.csv
-│   └── ratings.csv
+│   ├── ratings.csv
+│   ├── tags.csv
+│   └── links.csv
+├── docs/
+│   ├── data_dictionary.md
+│   ├── target_and_leakage.md
+│   ├── reproducibility.md
+│   ├── ethics_and_limits.md
+│   ├── final_report.md
+│   └── demo_checklist.md
 ├── notebooks/
 │   ├── 01_data_understanding.ipynb
 │   ├── 02_eda.ipynb
@@ -48,13 +71,21 @@ movie_recommendation_v1/
 │   ├── data_loader.py
 │   ├── content.py
 │   ├── collaborative.py
+│   ├── matrix_factorization.py
+│   ├── evaluation.py
+│   ├── explanations.py
+│   ├── rerank.py
 │   └── hybrid.py
+├── scripts/
+│   └── download_movielens.py
 └── app_v2.py
 ```
 
-- **`data/`** stores the original movie and rating data.
+- **`data/`** stores the original MovieLens CSV files.
+- **`docs/`** stores the data dictionary and related project documentation.
 - **`notebooks/`** documents data exploration, algorithm development, experiments, and evaluation.
-- **`recommender/`** contains reusable Python modules for the application.
+- **`recommender/`** contains reusable Python modules for the application, including matrix factorization.
+- **`scripts/`** contains repeatable data download and verification helpers.
 - **`app_v2.py`** is the current English-language Streamlit application.
 
 ## Notebook Development Process
@@ -62,7 +93,7 @@ movie_recommendation_v1/
 | Notebook | Purpose | Main Work |
 |---|---|---|
 | `01_data_understanding.ipynb` | Data understanding | Load data; inspect columns, movie/user identifiers, genres, and missing values. |
-| `02_eda.ipynb` | Exploratory data analysis | Analyze rating distributions, ratings per user/movie, genre distributions, and data sparsity. |
+| `02_eda.ipynb` | Exploratory data analysis | Analyze rating distributions, ratings per user/movie, popular titles, genre distributions, sparsity, rating time range, and tags. |
 | `03_preprocessing.ipynb` | Data preprocessing | One-hot encode genres, calculate rating statistics, apply weighted rating and Min-Max normalization. |
 | `04_content_based.ipynb` | Content-Based Filtering | Construct genre profiles, calculate cosine similarity, and rank candidate movies. |
 | `05_user_feedback.ipynb` | User feedback | Update genre preferences using the user's movie ratings relative to a fixed 3.5 baseline. |
@@ -70,6 +101,10 @@ movie_recommendation_v1/
 | `07_hybrid_recommendation.ipynb` | Hybrid recommendation | Combine content and CF scores, handle unavailable CF signals, and generate Top-10 recommendations. |
 | `08_model_evaluation.ipynb` | Evaluation and optimization | Compare models, test user-profile strategies, tune popularity weighting, and evaluate fallback coverage. |
 | `09_streamlit_preparation.ipynb` | Application preparation | Verify that data-loading and recommendation modules work outside the exploratory notebooks. |
+| `10_matrix_factorization.ipynb` | Matrix factorization | Fit Truncated SVD on earlier ratings, recommend for known users, and fold in new-user rating profiles. |
+| `11_method_comparison.ipynb` | Method comparison | Chronologically compare popularity, item-item CF, and matrix factorization with ranking metrics. |
+| `12_beyond_accuracy.ipynb` | Beyond-accuracy metrics | Report novelty, diversity, catalog coverage, popularity bias, and cold-start ranking results. |
+| `13_validation_tuning.ipynb` | Validation-only tuning | Tune MF dimensionality on validation, freeze settings, and report an untouched final test comparison. |
 
 ### 01 — Data Understanding
 
@@ -77,7 +112,7 @@ The initial notebook investigates the dataset structure and verifies the relatio
 
 ### 02 — Exploratory Data Analysis
 
-EDA examines user rating activity, movie rating counts, genre frequencies, and the uneven distribution of rating information. These findings motivate more robust movie quality scores and similarity adjustments.
+EDA examines user rating activity, movie rating counts, popular titles, genre frequencies, sparsity, the rating timestamp range, and tag coverage. These findings motivate more robust movie quality scores, similarity adjustments, and careful use of sparse tag metadata.
 
 ### 03 — Data Preprocessing
 
@@ -153,6 +188,58 @@ The notebook compares **Popularity**, **Content-Based**, **Collaborative Filteri
 - **Full-List Coverage@10:** fraction of users receiving all 10 recommendations.
 
 Evaluation uses a per-user chronological training/test split. Further experiments use an inner chronological training/validation split. Relevant movies are those rated **4.0 or higher** in the held-out portion.
+
+The formal target definition, allowed prediction-time information, and leakage checklist are documented in [`docs/target_and_leakage.md`](docs/target_and_leakage.md).
+
+#### Chronological comparison: Popularity vs Item-CF vs Matrix Factorization
+
+`notebooks/11_method_comparison.ipynb` compares the three required method families on a per-user chronological holdout (relevant = rating ≥ 4.0):
+
+| Model | Precision@10 | Recall@10 | NDCG@10 | Hit Rate@10 |
+|---|---:|---:|---:|---:|
+| Popularity | 0.0428 | 0.0330 | 0.0551 | 0.2690 |
+| Item-Item CF | 0.0149 | 0.0170 | 0.0188 | 0.1252 |
+| Matrix Factorization | **0.0672** | **0.0628** | **0.0875** | **0.3858** |
+
+Evaluated users with at least one relevant test movie: 591. All models used training-period ratings only.
+
+#### Beyond-accuracy and cold-start results
+
+`notebooks/12_beyond_accuracy.ipynb` adds catalog coverage, novelty, diversity, popularity bias, and a low-history user slice:
+
+| Model | Novelty@10 | Diversity@10 | Catalog Coverage | Unique Movies |
+|---|---:|---:|---:|---:|
+| Popularity | 9.4132 | 0.7429 | 0.0053 | 52 |
+| Item-Item CF | **12.3617** | 0.7713 | **0.1653** | **1610** |
+| Matrix Factorization | 9.4957 | **0.7947** | 0.0585 | 570 |
+
+Cold-start users with ≤ 20 training ratings (66 users):
+
+| Model | Precision@10 | Recall@10 | NDCG@10 | Hit Rate@10 |
+|---|---:|---:|---:|---:|
+| Popularity | 0.0197 | 0.0538 | 0.0444 | 0.1515 |
+| Item-Item CF | 0.0121 | 0.0409 | 0.0324 | 0.1061 |
+| Matrix Factorization | **0.0273** | **0.0884** | **0.0697** | **0.1818** |
+
+Interpretation: popularity and MF concentrate on better-known titles, while item-item CF covers more of the catalog at the cost of ranking quality. MF remains strongest for thin-history users in this split.
+
+#### Validation-only tuning and recorded seeds
+
+`notebooks/13_validation_tuning.ipynb` and [`docs/reproducibility.md`](docs/reproducibility.md) freeze the fair protocol:
+
+- Recorded seed: `RANDOM_SEED = 42`
+- Chronological train / validation / test split
+- MF `n_components` chosen on validation only from `{20, 40, 60}`
+- Selected setting: **`n_components = 40`** (best validation NDCG@10)
+- Final untouched test comparison after freezing that setting:
+
+| Model | Precision@10 | Recall@10 | NDCG@10 | Hit Rate@10 |
+|---|---:|---:|---:|---:|
+| Popularity | 0.0281 | 0.0303 | 0.0407 | 0.1948 |
+| Item-Item CF | 0.0119 | 0.0167 | 0.0164 | 0.1086 |
+| Matrix Factorization | **0.0421** | **0.0504** | **0.0576** | **0.2810** |
+
+Earlier exploratory tuning in `08_model_evaluation.ipynb` that inspected test results before choosing settings should still be treated as exploratory.
 
 The project also evaluates:
 
@@ -232,6 +319,17 @@ The `recommender` directory separates the recommendation engine from the UI. Its
 - Aggregates rating-adjusted CF scores.
 - Supports similarity caching.
 
+### `matrix_factorization.py` — Matrix Factorization
+
+**Functions:** `fit_matrix_factorization()`, `score_movies_for_user()`, `recommend_mf_movies()`
+
+- Builds a user-mean-centered user-item matrix from training ratings only.
+- Fits Truncated SVD latent factors for users and movies.
+- Scores catalog movies for known users or fold-in rating profiles.
+- Excludes already-rated movies from Top-k lists.
+
+Matrix factorization is appropriate here because it captures shared preference dimensions across sparse co-rating patterns that neighborhood CF may miss, while remaining stronger than a pure popularity list for personalization.
+
 ### `hybrid.py` — Hybrid Recommendation
 
 **Function:** `recommend_hybrid_movies()`
@@ -268,8 +366,10 @@ from recommender.hybrid import recommend_hybrid_movies
 2. **Rate Movies** — Search by title and assign ratings from 0.5 to 5.0 in 0.5-point steps.
 3. **My Rated Movies** — View or delete ratings recorded in the current session.
 4. **Personalized Movie Recommendations** — Generate a Top-10 recommendation list.
-5. **Recommendation Cards** — Display movie titles, genres, scores, recommendation sources, and explanations via **Why This Movie?**
-6. **Session State** — Store ratings, recommendation results, and CF similarity cache during the session.
+5. **Relevance / novelty / variety sliders** — Re-rank a hybrid candidate pool so users can trade off taste match, hidden gems, and genre spread.
+6. **Recommendation Cards** — Display movie titles, genres, scores, recommendation sources, and explanations via **Why This Movie?**
+7. **Rating and tag explanations** — Cite specific session ratings and MovieLens tags that support each pick when available.
+8. **Session State** — Store ratings, candidate pools, recommendation results, and CF similarity cache during the session.
 
 The current application does not include persistent user accounts or permanent storage of individual users' submitted ratings. Movie poster integration has not been completed.
 
@@ -318,9 +418,9 @@ The **notebooks** document the development process, **`recommender/`** provides 
 
 ### Prerequisites
 
-- Conda
-- Python 3.11
-- The MovieLens CSV files under `data/`
+- Conda or a Python 3.11+ virtual environment
+- Network access the first time you download MovieLens Latest Small
+- The MovieLens CSV files under `data/` (see download step below)
 
 ### 1. Create the Conda Environment
 
@@ -335,13 +435,21 @@ conda activate movie_recommendation
 python -m pip install numpy pandas scipy scikit-learn matplotlib seaborn jupyter ipykernel streamlit plotly
 ```
 
-### 3. Register the Notebook Kernel (Optional)
+### 3. Download or Verify the Dataset
+
+```bash
+python scripts/download_movielens.py
+```
+
+See [`docs/data_dictionary.md`](docs/data_dictionary.md) for the variable dictionary, usage terms, and known limits.
+
+### 4. Register the Notebook Kernel (Optional)
 
 ```bash
 python -m ipykernel install --user --name movie_recommendation --display-name "Python (movie_recommendation)"
 ```
 
-### 4. Run the English-Language Application
+### 5. Run the English-Language Application
 
 Open a terminal in the root project directory:
 
@@ -351,18 +459,64 @@ python -m streamlit run app_v2.py
 
 Streamlit opens a local browser page for the application.
 
-## Limitations and Future Improvements
+### 6. Run the React Frontend (Optional)
 
-- **Evaluation design:** The improved model was selected during exploratory Validation experiments after earlier Test results had been inspected. A new untouched holdout set or external evaluation would be needed for an independent final estimate.
-- **CF benefit:** Collaborative Filtering made only a small average improvement over the popularity-aware content model during Validation.
-- **Popularity influence:** The final ranking places substantial weight on normalized weighted ratings, which may favor widely rated, highly regarded movies.
-- **Cold start:** The system uses popularity fallback when personalized recommendation signals are insufficient.
-- **User persistence:** Rating inputs are maintained in Streamlit session state rather than stored permanently for user accounts.
-- **Movie posters:** Poster retrieval and display have not yet been completed.
-- **Potential enhancements:** More robust cold-start profiling, persistent rating storage, improved movie metadata matching, recommendation explanations, and broader out-of-sample evaluation.
+The React UI lives in `react-frontend/` and calls a FastAPI layer in `api/` that uses the **same** `recommender/` package as Streamlit.
+
+Terminal 1 — API:
+
+```bash
+uvicorn api.main:app --reload --port 8000
+```
+
+Terminal 2 — React:
+
+```bash
+cd react-frontend
+npm install
+npm run dev
+```
+
+Open `http://localhost:5173`. See [`react-frontend/README.md`](react-frontend/README.md) for the component layout.
+
+## Final Report and Demo
+
+- **Final report:** [`docs/final_report.md`](docs/final_report.md)
+- **Oral / live demo checklist:** [`docs/demo_checklist.md`](docs/demo_checklist.md)
+- **Reproducibility / seeds:** [`docs/reproducibility.md`](docs/reproducibility.md) (`RANDOM_SEED = 42`)
+
+### Quick setup recap
+
+```bash
+cd Movie_Recommendation_System
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+python scripts/download_movielens.py
+python -m streamlit run app_v2.py
+```
+
+## Privacy, Bias, and Limits
+
+Full discussion: [`docs/ethics_and_limits.md`](docs/ethics_and_limits.md).
+
+- **Privacy:** MovieLens IDs are anonymized; the app stores demo ratings only in session state.
+- **Who is missing:** The sample is 610 self-selected MovieLens raters through 2018, with no demographics and sparse tags.
+- **Popularity feedback:** Popularity and MF concentrate on better-known titles; repeating those picks can make popular movies even more visible.
+- **Misuse risks:** Treating offline NDCG as proof of satisfaction, or using low coverage to justify dropping niche titles.
+- **Unsupported claims:** The evidence does not show real-world satisfaction, demographic fairness, or that cold start is solved.
+
+### Technical limitations and future improvements
+
+- **Evaluation design:** Older hybrid tuning in `08_model_evaluation.ipynb` inspected test results before some choices and remains exploratory. The MF comparison in notebook 13 uses validation-only tuning with an untouched final test.
+- **CF benefit:** Neighborhood CF covers more of the catalog but underperforms MF and popularity on ranking metrics in this split.
+- **Popularity influence:** Hybrid scoring still weights normalized weighted ratings heavily.
+- **Cold start:** Popularity fallback fills thin lists; it does not create strong personalization for new users.
+- **User persistence:** Ratings stay in Streamlit session state only.
+- **Movie posters:** Poster retrieval is not implemented.
 
 ## Conclusion
 
-This project implements an end-to-end personalized movie recommendation workflow: MovieLens data exploration and preprocessing, content-based and collaborative recommendation development, hybrid scoring, evaluation, optimization, and an interactive Streamlit application.
+This project implements an end-to-end personalized movie recommendation workflow: MovieLens data exploration and preprocessing, popularity / item-item CF / matrix-factorization comparison, beyond-accuracy evaluation, ethics review, and an interactive Streamlit application with rating- and tag-based explanations.
 
-The final application uses a **Popularity-Aware Hybrid Recommendation** strategy with a **Popularity Fallback** to generate Top-10 movie recommendations based on user genre preferences and movie ratings. Its modular architecture keeps experimentation (`notebooks/`), reusable algorithms (`recommender/`), and user interaction (`app_v2.py`) distinct and maintainable.
+Offline, matrix factorization provides the strongest chronological ranking results among the three required methods, while item-item CF surfaces more of the catalog. The app demonstrates preference input and explains which ratings or tags support each recommendation. Full narrative summary: [`docs/final_report.md`](docs/final_report.md).
