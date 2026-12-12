@@ -1,11 +1,11 @@
 # Privacy, Bias, Missing Populations, Misuse, and Unsupported Claims
 
-This section ties ethical limits to the MovieLens Latest Small data and to the offline results in notebooks 11–13.
+This section ties ethical limits to the MovieLens Latest Small data and to the offline results in `notebooks/07_model_evaluation_final.ipynb`.
 
 ## Privacy
 
 - MovieLens user IDs are anonymized integers. The project does not collect names, emails, or account credentials.
-- The Streamlit app keeps ratings in **session state only**. Closing the browser clears the user’s demo ratings; they are not written to a database.
+- Demo ratings are intended to be session-only. Storage and deletion behavior in the React/FastAPI application should be confirmed before making privacy claims.
 - Do not paste private viewing histories from commercial streaming accounts into the demo and treat them as shareable research data.
 - `links.csv` can connect MovieLens IDs to IMDb/TMDb pages. Use that only for metadata enrichment, not to re-identify people.
 
@@ -21,7 +21,7 @@ MovieLens Latest Small is a convenience sample of people who chose to rate movie
 
 ## Bias and popularity feedback loops
 
-Offline results show a clear popularity tradeoff:
+Offline results show a popularity tradeoff. NDCG@10 is from the final 70/15/15 split; catalog coverage and novelty are from the separate exploratory 80/20 split.
 
 | Method | Ranking quality (NDCG@10, final test) | Catalog coverage | Novelty@10 |
 |---|---:|---:|---:|
@@ -31,8 +31,8 @@ Offline results show a clear popularity tradeoff:
 
 - Popularity and MF recommend from a smaller, better-known set of titles. Repeating those recommendations in a live product can make popular items even more visible.
 - Item-item CF covers more of the catalog but ranks relevant holdout movies worse in this split.
-- Weighted-rating features and hybrid popularity weight (`gamma`) amplify titles that already have many ratings.
-- Cold-start users (≤ 20 training ratings) still do best with MF here, but absolute scores remain low, so thin profiles are not “solved.”
+- Weighted-rating features and the hybrid popularity weight (`gamma`) in earlier experiments can favor well-known titles.
+- Low-history users (≤ 20 training ratings) still do best with MF here, but absolute scores remain low, so thin profiles are not “solved.”
 
 ## Possible misuse
 
@@ -58,5 +58,5 @@ The current evidence does **not** support claims that:
 
 - Chronological splits and validation-only tuning for the final MF setting (`docs/reproducibility.md`).
 - Explicit relevance definition and leakage rules (`docs/target_and_leakage.md`).
-- Beyond-accuracy reporting for novelty, diversity, coverage, and cold-start users.
+- Beyond-accuracy reporting for novelty, diversity, coverage, and low-history users.
 - App explanations should cite ratings/tags that were actually available as inputs, not invented marketing copy.

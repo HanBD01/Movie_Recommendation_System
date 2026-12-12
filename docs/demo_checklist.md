@@ -6,9 +6,11 @@ Total target time: **8–10 minutes**.
 
 - [ ] Activate the project environment
 - [ ] Run `python scripts/download_movielens.py` once if needed
-- [ ] Start the app: `python -m streamlit run app_v2.py`
-- [ ] Confirm `http://localhost:8501` loads
-- [ ] Keep notebooks 11–13 and `docs/final_report.md` ready for metric screenshots
+- [ ] Start the FastAPI backend: `uvicorn api.main:app --reload --port 8000`
+- [ ] In a second terminal, enter `react-frontend/`, run `npm install` if needed, then `npm run dev`
+- [ ] Confirm `http://localhost:5173` loads
+- [ ] Confirm startup commands, button labels, and demo behavior with the interface maintainer
+- [ ] Keep `notebooks/07_model_evaluation_final.ipynb` and `docs/final_report.md` ready for metric screenshots
 
 ## Suggested live script
 
@@ -32,20 +34,20 @@ Total target time: **8–10 minutes**.
 
 ### 4. Offline results (2 min)
 
-- Show final-test table from notebook 13 or the README summary: MF wins ranking metrics
+- Show final-test table from notebook 07 or the README summary: MF wins ranking metrics
 - Show beyond-accuracy table: Item-CF wins coverage/novelty; popularity/MF concentrate on known titles
-- Show cold-start slice: MF still best, but scores remain modest
+- Show low-history user results (20 or fewer training ratings): MF still best, but scores remain modest
 
 ### 5. Live app walkthrough (3–4 min)
 
 1. Select genres (for example Action, Sci-Fi)
 2. Rate 3–5 movies the audience knows (include at least one 5-star and one lower rating)
-3. Click **Get Recommendations**
-4. Move **Novelty** or **Variety** up, click **Apply Slider Mix to Current Pool**, and show the Top-10 change
+3. Generate recommendations
+4. Increase novelty or variety and show how the Top-10 changes
 5. Open **Why This Movie?** on two cards:
-   - Point out a cited rating (“Because you rated …”)
+   - Point out a rating or genre match used as supporting information
    - Point out tags when present, or note sparsity when absent
-6. Optional: clear ratings / use fewer ratings to show thin-profile behavior and fallback language
+6. Optional: clear ratings / use fewer ratings to show thin-profile behavior if supported
 
 ### 6. Ethics and limits (1 min)
 
@@ -61,8 +63,8 @@ Total target time: **8–10 minutes**.
 
 ## Backup if the app fails
 
-- Walk through saved outputs in notebooks 11–13
-- Show explanation smoke-test examples from `recommender/explanations.py` behavior described in the final report
+- Walk through saved outputs in `notebooks/07_model_evaluation_final.ipynb`
+- Show available explanation examples from `recommender/explanations.py`
 - Still cover question, methods, metrics, and ethics
 
 ## Recording tips

@@ -1,6 +1,6 @@
 # Prediction Target and Leakage Rules
 
-This note defines the modeling question, the offline label, and the information that is allowed at recommendation time. It is the reference for chronological evaluation in `notebooks/08_model_evaluation.ipynb` and for future method work.
+This note defines the modeling question, the offline label, and the information that is allowed at recommendation time. It is the reference for chronological evaluation in `notebooks/07_model_evaluation_final.ipynb` and for future method work.
 
 ## Research question
 
@@ -14,7 +14,7 @@ Offline evaluation treats recommendation as a **ranking** problem for each user:
 |---|---|
 | Candidate task | Rank movies the user has not yet rated in the training window |
 | Positive / relevant item | A held-out movie with rating **≥ 4.0** |
-| Negative / non-relevant item | A held-out movie with rating **< 4.0**, or movies not rated in the holdout window |
+| Negative / non-relevant item | A held-out movie with rating **< 4.0**; unrated movies are treated as non-relevant for metric calculation, not as confirmed dislikes |
 | Primary ranking cutoff | Top-10 recommendations |
 
 The 4.0 threshold follows common MovieLens relevance practice: ratings of 4 or 5 stars are treated as evidence the user liked the movie. Half-star values such as 3.5 are **not** counted as relevant under this rule.
@@ -31,12 +31,14 @@ For each user with enough ratings:
 4. Build user profiles, item similarities, and matrix-factorization factors using **only training-period ratings**.
 5. Score candidates and compare them with the later held-out ratings.
 
-Default project protocol:
+This is a per-user split, not a shared global time cutoff. Training ratings from other users may occur after a particular user’s held-out ratings. The protocol does not establish a fully time-consistent simulation of live recommendations.
+
+Default project protocol (approximately 70/15/15):
 
 | Split | Role | Allowed use |
 |---|---|---|
 | Train | Fit profiles / similarities / model parameters | Yes |
-| Validation | Choose settings such as popularity weight or hybrid mix | Yes |
+| Validation | Choose settings such as SVD dimensionality | Yes |
 | Final test | Report final metrics once | No tuning after inspection |
 
 If a setting was chosen after looking at test metrics, that result must be labeled exploratory and should not be presented as an untouched final estimate.
@@ -75,13 +77,13 @@ Before trusting an evaluation number, confirm:
 |---|---|---|
 | Global popularity computed on all ratings | Inflates scores with future popularity | Compute popularity from train ratings only during evaluation |
 | Hybrid weight tuned on test | Overstates final quality | Tune on validation; keep an untouched final test |
-| App session ratings mixed into offline metrics | Online demo behavior is not the offline split | Keep Streamlit session ratings separate from chronological evaluation |
+| App session ratings mixed into offline metrics | Online demo behavior is not the offline split | Keep application session ratings separate from chronological evaluation |
 | Using sparse tags without timestamps | Tags can be applied after a rating | Filter tags by timestamp when they enter features or explanations |
-| Evaluating only heavy users | Hides failure modes for new users | Report a cold-start / low-history slice |
+| Evaluating only heavy users | Hides failure modes for new users | Report a low-history user slice |
 
 ## Relationship to the interactive app
 
-The Streamlit app asks a live user for genres and ratings, then returns a Top-10 list. That is a **decision-support demo**, not the offline label itself.
+The web application is designed to ask a live user for genres and ratings, then returns a Top-10 list. That is a **decision-support demo**, not the offline label itself.
 
 For the demo to stay consistent with these rules:
 
@@ -97,6 +99,6 @@ Because the target is Top-10 relevance ranking, primary offline measures are:
 - Ranking quality (NDCG@10)
 - Catalog coverage
 - Novelty and diversity
-- Separate results for new or low-history users
+- Separate results for low-history users (20 or fewer training ratings; not a test of completely new users)
 
 Precision@10 and hit rate remain useful supporting measures. Offline scores still do not prove that users enjoy the recommendations.

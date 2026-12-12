@@ -93,4 +93,4 @@ Observed rating time range in the local copy: **1996-03-29** to **2018-09-24** (
 
 ## Project usage note
 
-The Streamlit application and core `recommender/` modules currently load `movies.csv` and `ratings.csv`. `tags.csv` and `links.csv` are retained for exploratory analysis, explanation features, and external metadata linking.
+The core `recommender/` modules use `movies.csv` and `ratings.csv` for recommendation and evaluation. `tags.csv` and `links.csv` are retained for exploratory analysis, recommendation explanations, and external metadata linking.
