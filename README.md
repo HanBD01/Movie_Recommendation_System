@@ -1,5 +1,9 @@
 # CINEMATCH – Movie Recommendation System
 
+## Slides
+
+[CineMatch presentation slides](docs/CineMatch.pdf)
+
 ## Project Overview
 
 CINEMATCH is a movie recommendation project using Python and the MovieLens dataset, with a React frontend and FastAPI backend. We compare three recommendation methods to see whether personalization improves ranking performance while considering novelty, diversity, and popularity bias.
