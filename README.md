@@ -41,12 +41,12 @@ movie_recommendation_v1/
 | Notebook | Description |
 |---|---|
 | `01_data_understanding.ipynb` | Dataset structure and data quality checks |
-| `02_eda_titles_only.ipynb` | Exploratory data analysis |
-| `03_preprocessing_final.ipynb` | Chronological splitting and training-only movie statistics |
+| `02_eda.ipynb` | Exploratory data analysis |
+| `03_preprocessing.ipynb` | Chronological splitting and training-only movie statistics |
 | `04_popularity_based.ipynb` | Popularity-based recommendation |
-| `05_item_item_cf_final.ipynb` | Item-item collaborative filtering |
-| `06_svd_final.ipynb` | Truncated SVD and new-user fold-in |
-| `07_model_evaluation_final.ipynb` | Validation tuning, final test, and exploratory evaluation |
+| `05_item_item_cf.ipynb` | Item-item collaborative filtering |
+| `06_svd.ipynb` | Truncated SVD and new-user fold-in |
+| `07_model_evaluation.ipynb` | Validation tuning, final test, and exploratory evaluation |
 
 Notebook 08 records earlier content-based and hybrid experiments. The main work from the original notebooks 10–13 is covered by notebooks 06 and 07. These original notebooks are not required to reproduce the main evaluation.
 
